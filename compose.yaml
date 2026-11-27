@@ -3,26 +3,13 @@
 #   docker compose --profile stripe up   -> + Stripe CLI pour recevoir les webhooks (ticket 2)
 #
 # Ports modifiables via un fichier .env à la racine (voir .env.example) en cas de conflit.
+#
+# BRANCHE SQLITE : pas de service "database". La base est le fichier api/var/data.db,
+# stocké dans le volume api_var (donc conservé entre deux redémarrages, effacé par "down -v").
 
 name: eventflow
 
 services:
-  database:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: eventflow
-      POSTGRES_USER: eventflow
-      POSTGRES_PASSWORD: eventflow
-    volumes:
-      - database_data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
-    healthcheck:
-      test: ["CMD", "pg_isready", "-d", "eventflow", "-U", "eventflow"]
-      interval: 3s
-      timeout: 5s
-      retries: 20
-
   rabbitmq:
     image: rabbitmq:4-management-alpine
     ports:
@@ -51,15 +38,13 @@ services:
       - api_vendor:/app/vendor
       - api_var:/app/var
     environment: &api-env
-      DATABASE_URL: "postgresql://eventflow:eventflow@database:5432/eventflow?serverVersion=16&charset=utf8"
+      DATABASE_URL: "sqlite:///%kernel.project_dir%/var/data.db"
       MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@rabbitmq:5672/%2f/messages"
       MAILER_DSN: "smtp://mailpit:1025"
       DEFAULT_URI: "http://localhost:${API_PORT:-8000}"
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
-      database:
-        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       mailpit:
@@ -121,7 +106,6 @@ services:
       - api
 
 volumes:
-  database_data:
   api_vendor:
   api_var:
   front_node_modules:

@@ -1,5 +1,9 @@
 # EventFlow : billetterie associative
 
+> **Branche `sqlite`** : variante sans serveur de base de données (pour les Mac où PostgreSQL pose problème).
+> La base est le fichier `api/var/data.db`, conservé dans le volume Docker `api_var`. `docker compose down -v` l'efface.
+> Tout le reste est identique à `main`.
+
 Starter du module **Développement intégré** (BUT 3).
 Le starter fournit le socle technique : une API, un front, une authentification et l'infrastructure.
 Votre travail consiste à **intégrer des briques hétérogènes** (paiement, files de messages, génération de documents, mail...) en suivant les [fiches tickets](docs/tickets/).
@@ -8,7 +12,7 @@ Votre travail consiste à **intégrer des briques hétérogènes** (paiement, fi
 |---|---|---|
 | Front | Angular 22 | http://localhost:4200 |
 | API + doc OpenAPI | Symfony 7.4 LTS + API Platform 5 | http://localhost:8000/api/docs |
-| Base de données | PostgreSQL 16 (branche `sqlite` : SQLite) | `localhost:5432` (eventflow / eventflow) |
+| Base de données | SQLite (branche `main` : PostgreSQL 16) | fichier `var/data.db` dans le conteneur `api` |
 | File de messages | RabbitMQ 4 | http://localhost:15672 (guest / guest) |
 | Boîte mail de dev | Mailpit | http://localhost:8025 |
 
@@ -63,7 +67,7 @@ Copiez `.env.example` en `.env` (à la racine) et changez les ports concernés.
 flowchart LR
     B[Navigateur] -->|:4200| F[front<br/>Angular dev server]
     F -->|proxy /api| A[api<br/>Symfony + API Platform<br/>FrankenPHP]
-    A --> DB[(database<br/>PostgreSQL)]
+    A --> DB[(var/data.db<br/>SQLite)]
     A -->|dépose des messages| Q[[rabbitmq]]
     Q --> W[worker<br/>messenger:consume]
     W -->|SMTP| M[mailpit]
